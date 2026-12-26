@@ -1,7 +1,7 @@
 <script setup>
 import { onBeforeUnmount, ref } from 'vue'
-import { formatDateTime } from '../lib/format.js'
-import { profileLabel, VERDICT_LABEL } from '../lib/text.js'
+import { formatDateTime } from '../lib/format'
+import { profileLabel, VERDICT_LABEL } from '../lib/text'
 
 defineProps({
   entries: { type: Array, default: () => [] },

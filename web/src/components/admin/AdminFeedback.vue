@@ -1,6 +1,6 @@
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
-import { formatDateTime } from '../../lib/format.js'
+import { formatDateTime } from '../../lib/format'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },

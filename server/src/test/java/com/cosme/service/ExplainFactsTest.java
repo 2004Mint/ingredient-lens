@@ -105,4 +105,33 @@ class ExplainFactsTest {
         assertTrue(String.valueOf(facts.get("报告里的评价")).contains("第十位"));
         assertFalse(String.valueOf(facts).matches("(?s).*[0-9].*"), "事实里不应出现阿拉伯数字");
     }
+
+    @Test
+    @DisplayName("宣称核验进入事实层后仍然不含阿拉伯数字")
+    void claimFactsAreDigitFree() {
+        Map<String, Object> matched = new HashMap<>();
+        matched.put("name", "烟酰胺");
+        matched.put("position", 12);
+
+        Map<String, Object> claim = new HashMap<>();
+        claim.put("label", "美白提亮");
+        claim.put("statusText", "疑似概念添加");
+        claim.put("summary", "找到 1 个对应成分，都排在配方后段：烟酰胺（第 12 位）。");
+        claim.put("matched", List.of(matched));
+
+        Map<String, Object> report = new HashMap<>();
+        report.put("verdict", Map.of("level", "good", "headline", "这份配方对你没有明显风险"));
+        report.put("total", 12);
+        report.put("matched", 12);
+        report.put("flags", List.of());
+        report.put("actives", List.of());
+        report.put("claims", List.of(claim));
+
+        Map<String, Object> facts = service.buildReportFacts(report, Map.of("skin", "oily"));
+        assertNotNull(facts.get("宣称核验"));
+        String json = String.valueOf(facts);
+        assertTrue(json.contains("美白提亮"));
+        assertTrue(json.contains("疑似概念添加"));
+        assertFalse(json.matches("(?s).*[0-9].*"), "宣称事实里也不应出现阿拉伯数字：" + json);
+    }
 }

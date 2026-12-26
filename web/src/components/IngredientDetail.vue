@@ -38,7 +38,19 @@ const sourceLabel = computed(() => {
 const reviewLabel = computed(() => {
   const st = String(item.value.reviewStatus || '')
   if (st === 'pending') return '待人工复核'
-  if (st === 'approved') return '已人工复核'
+  // 后端审核状态是 pending / confirmed / rejected；旧代码写成了 approved，导致确认后不显示
+  if (st === 'confirmed' || st === 'approved') return '已确认 · 人工复核'
+  return ''
+})
+
+const reviewNote = computed(() => {
+  const st = String(item.value.reviewStatus || '')
+  if (st === 'pending') {
+    return '这条记录由 AI 研究生成，尚未完成人工复核。请把它当作线索，不要当作法规结论。'
+  }
+  if (st === 'confirmed' || st === 'approved') {
+    return '这条记录已经人工确认；字段若未逐条标注法规出处，仍以现行官方文本为准。'
+  }
   return ''
 })
 
@@ -54,6 +66,7 @@ const researchedDate = computed(() => {
 const evidenceChips = computed(() => {
   const out = []
   if (sourceLabel.value) out.push(sourceLabel.value)
+  else if (known.value && !researched.value) out.push('内置成分库 · 未逐条标注出处')
   if (confidence.value != null) out.push(`模型自评置信度 ${confidence.value}%`)
   if (reviewLabel.value) out.push(reviewLabel.value)
   return out
@@ -228,6 +241,7 @@ onBeforeUnmount(() => {
         <section v-if="basis" class="id-section id-basis">
           <h3>依据</h3>
           <p class="id-basis-text">{{ basis }}</p>
+          <p v-if="reviewNote" class="id-review-note">{{ reviewNote }}</p>
           <div
             v-if="confidence != null"
             class="id-meter"
@@ -241,6 +255,7 @@ onBeforeUnmount(() => {
             <span v-if="researchedDate">研究于 {{ researchedDate }}</span>
           </p>
         </section>
+        <p v-else-if="reviewNote" class="id-review-note id-review-standalone">{{ reviewNote }}</p>
 
         <footer class="id-foot">
           <p>只读标签与成分库信息，不评价商品优劣，也不构成医疗或用药建议。{{ researched ? 'AI 生成的描述仍需人工复核。' : 'AI 解释仅作辅助，事实以规则与成分库为准。' }}</p>
@@ -346,6 +361,8 @@ onBeforeUnmount(() => {
 }
 .id-basis h3 { margin-bottom: 7px; }
 .id-basis-text { margin: 0; color: var(--ink2); font-size: 12px; line-height: 1.85; white-space: pre-wrap; }
+.id-review-note { margin: 9px 0 0; color: var(--warn); font-size: 11px; line-height: 1.75; }
+.id-review-standalone { margin-top: 14px; padding: 9px 11px; border: 1px solid var(--warn-line); border-radius: 7px; background: var(--warn-soft); }
 .id-meter { position: relative; height: 3px; margin-top: 10px; border-radius: 2px; background: #E6DFD2; overflow: hidden; }
 .id-meter i { position: absolute; top: 0; left: 0; bottom: 0; display: block; border-radius: 2px; background: #8C7A55; }
 .id-basis-meta { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 0; color: var(--ink3); font-size: 10px; line-height: 1.7; }

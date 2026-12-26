@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { getJSON } from '../lib/http.js'
+import { getJSON } from '../lib/http'
 
 const props = defineProps({ version: { type: Object, default: () => ({}) } })
 

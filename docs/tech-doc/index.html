@@ -216,7 +216,7 @@
     <h1>把成分表<br />翻译成<em>对你的结论</em></h1>
     <p class="sub">
       技术文档 · 第九届传智杯全国大学生数智创新与 AI 应用大赛<br />
-      AI WEB 网页开发挑战赛 · 省赛提交版
+      AI WEB 网页开发挑战赛 · 国赛版（v1.1.0）
     </p>
   </div>
 
@@ -224,9 +224,9 @@
     <dl class="meta">
       <dt>作品名称</dt><dd>成分镜（Ingredient Lens）</dd>
       <dt>参赛组别</dt><dd>AI WEB 网页开发挑战赛 · 团队赛</dd>
-      <dt>版本</dt><dd>v1.0.0 · 规则库 2026.10 · 成分库 2026.10</dd>
+      <dt>版本</dt><dd>v1.1.0 · 规则库 2026.12 · 成分库 2026.10</dd>
       <dt>形态</dt><dd>Web 应用（桌面端 + 移动端），本地可运行</dd>
-      <dt>文档版本</dt><dd>2026-11-12 · 第 1 版</dd>
+      <dt>文档版本</dt><dd>2026-12-27 · 第 2 版（国赛）</dd>
     </dl>
     <div class="rule" style="margin:6mm 0 4mm"></div>
     <div class="foot">一行结论 · 三条理由 · 一把尺</div>
@@ -296,10 +296,16 @@
     第三层是<b>证据层</b>：报告默认只展开结论和三条理由，完整清单、法规提示、成分详情折叠在后面。
     用户不需要一次看完 30 个成分，他只需要知道“这瓶能不能用，为什么”。
   </p>
+  <p>
+    <b>国赛版 v1.1.0 又补了三块：</b>① <b>宣称核验</b>——把“广告说什么”拆成 8 条常见宣称，
+    用确定性规则回答“有没有对应责任成分、排第几”（位次有支撑 / 疑似概念添加 / 无对应成分 / 证据不足）；
+    ② <b>有依据的追问（RAG）</b>——BM25 从成分库召回证据，和本次规则事实一起编号为来源，模型回答逐句标 <span class="m">[n]</span>，
+    引用越界、数字与医疗用语会被整段回退；③ <b>公开接口护栏</b>——按 IP 限流、并发租约、每日模型预算与 demo 模式。
+  </p>
 
   <h2><span class="no">1.3</span>关键数字</h2>
   <div class="kpis">
-    <div class="kpi"><b>90</b><span>成分库当前条目（内置 60）</span></div>
+    <div class="kpi"><b>119</b><span>当前成分库（内置 75 + 本机 AI 补全）</span></div>
     <div class="kpi"><b>&lt; 1s</b><span>规则出结论</span></div>
     <div class="kpi"><b>150</b><span>单次解析成分上限</span></div>
     <div class="kpi"><b>6</b><span>AI 输出闸门</span></div>
@@ -453,14 +459,15 @@
       <tr><td><b>ADR-1</b> 结论由谁给</td><td>规则引擎判定，模型只解释</td><td>规则表要人工维护；换来可复现、可测试、可追责。测试见第 6 章</td></tr>
       <tr><td><b>ADR-2</b> 解释要不要流式</td><td>流式，但必须可回退</td><td>流式天然会断。用 finish_reason + 句末标点判定断流，再走非流式重试与模板兜底</td></tr>
       <tr><td><b>ADR-3</b> 数据怎么存</td><td>单机 JSON，原子写</td><td>不适合多用户并发；换来零运维、数据不出机、评委一条命令就能跑</td></tr>
-      <tr><td><b>ADR-4</b> 要不要向量 RAG</td><td>不做</td><td>百来条结构化数据上向量库是过度工程；改用名称索引 + 排位权重 + 同义词表，结论可解释</td></tr>
+      <tr><td><b>ADR-4</b> 实体匹配与 RAG 怎么分层</td><td>实体匹配不用向量；知识检索用 BM25</td><td>名称精确/别名留零容错；知识检索召回允许模糊。检索结果只当“给模型看的资料”，永远不参与“这瓶有什么成分”的判定</td></tr>
     </tbody>
   </table>
 
   <div class="note">
-    <b>关于 ADR-4 的取舍：</b>评审表里 RAG 占 6%。我们评估后主动放弃，原因是成分库是小规模结构化数据，
-    向量召回带来的模糊匹配会污染风险判断（把“柠檬烯”召回到“柠檬酸”是灾难）。
-    我们用同义词表 + 中文二元组做检索，并把“为什么不用向量”写进文档 —— 这是一个有依据的工程判断，不是缺功能。
+    <b>关于 ADR-4 的取舍：</b>省赛版曾担心“向量召回污染风险判断”而没有做 RAG。国赛版把两件事拆开：
+    实体识别仍走精确名/别名（否则“柠檬烯”可能被召回成“柠檬酸”），而<b>知识检索</b>用 BM25（中文相邻二元词）+
+    完整成分名/别名加权，从 119 条成分库召回 Top-4 带编号来源。检索不调用 embedding API、零额外费用；
+    回答必须带 <span class="m">[n]</span> 引用，经 <span class="m">guardEvidence</span> 校验后才显示。
   </div>
 </section>
 
@@ -743,25 +750,30 @@
     </tbody>
   </table>
   <p class="tbl-cap">表 4-1　六道闸门的顺序即代码顺序：G1/G2 在请求前，G3/G4 在响应后，G5 是最终兜底，G6 在前端视图层。</p>
+  <p>
+    <b>国赛版新增 G7 · 证据引用校验：</b>追问回答必须带 <span class="m">[n]</span>，编号必须落在真实来源范围内（支持 <span class="m">[1,2]</span>）；
+    摘掉引用标记后，数字、百分比、医疗用语与长度仍走原 G3 闸门。任何一项不过，整段回退“检索摘要”，界面明示“本地检索摘要”。
+    同时，解释与追问只接收原始成分表 + 档案，由服务端重新 analyze 构造事实，不再信任浏览器回传的 JSON 报告。
+  </p>
 
   <h2><span class="no">4.7</span>评测：可复现的结果</h2>
   <p>
-    闸门、断流判定与 Agent 的决策逻辑都是纯函数，因此可以在无网络、无 Key 的情况下测试。仓库里有六个测试类：
+    闸门、断流判定与 Agent 的决策逻辑都是纯函数，因此可以在无网络、无 Key 的情况下测试。国赛版仓库里有十个测试类、74 个用例：
   </p>
   <table>
     <thead><tr><th style="width:30%">测试</th><th style="width:10%">方法数</th><th>覆盖</th></tr></thead>
     <tbody>
       <tr><td><span class="m">AnalyzeServiceTest</span></td><td class="num">12</td><td>概念添加的排位判断、孕期禁忌、未收录成分仍占位、中文名不做模糊匹配、风险计数按成分去重、着色剂编号只认精确、酯类不降级成母体</td></tr>
       <tr><td><span class="m">ExplainGuardTest</span></td><td class="num">13</td><td>4 类数字拦截、9 个医疗用语、长度边界、断流判定、代号与着色剂编号豁免、中文数字改写</td></tr>
-      <tr><td><span class="m">ExplainFactsTest</span></td><td class="num">3</td><td>喂给模型的事实不含阿拉伯数字；没有排位/致痘性时不下发这两个字段</td></tr>
+      <tr><td><span class="m">ExplainFactsTest</span></td><td class="num">4</td><td>喂给模型的事实（含宣称核验）不含阿拉伯数字；没有排位/致痘性时不下发这两个字段</td></tr>
       <tr><td><span class="m">AiSettingsTest</span></td><td class="num">3</td><td>功能块换地址时 Key 不跨域回退；空覆盖块回退总 API；同地址可继承 Key</td></tr>
       <tr><td><span class="m">ResearchAgentTest</span></td><td class="num">13</td><td>命中库不调模型、括号归一、工具调用回灌、未知工具不崩、工具轮次上限、tools 不被支持时降级、低置信度仍可收录、词根补角色</td></tr>
       <tr><td><span class="m">ResearchCommitServiceTest</span></td><td class="num">4</td><td>研究结论命中已有成分时并成别名（CI 77891 → 二氧化钛）；编号不同（CI 77491 / CI 77492）与相近名称一律拒绝合并</td></tr>
     </tbody>
   </table>
   <div class="box">
-    <b>实测输出（2026-11-17，本机 JDK 21 运行 Java 11 目标）：</b><br />
-    <span class="m">mvn -B test</span> → <span class="m">Tests run: 48, Failures: 0, Errors: 0, Skipped: 0</span> ·
+    <b>实测输出（2026-12-27，OpenJDK 11.0.17）：</b><br />
+    <span class="m">mvn -B test</span> → <span class="m">Tests run: 74, Failures: 0, Errors: 0, Skipped: 0</span> ·
     <span class="m">BUILD SUCCESS</span><br />
     <b>MCP 协议冒烟：</b><span class="m">node mcp/test-mcp.mjs</span> → <span class="m">10/10 通过</span>
     （握手、工具清单、命中、未命中、限量、提交研究、未知方法）
@@ -788,7 +800,9 @@
     评测不统计 token 与费用：接口不回传 usage，估出来的数字不可核对，所以不写。
   </p>
 
-  <p>除单元测试外，开发期还用本地 mock 上游做过三种故障注入，验证整条流式链路：</p>
+    <p class="footnote"><b>国赛版新增：</b>后端 74 个单测（新增宣称核验 6、检索 8、证据护栏 6、限流 5、事实含宣称 1）；前端 Vitest 19、vue-tsc 0 错、ESLint 0 error、npm audit 0；检索 Hit@5 25/25、MRR 0.980；真实模型证据问答 5/5（平均约 2.5 秒）；Edge headless 浏览器冒烟 PASS。记录见 <span class="m">docs/eval/评测记录-v2-国赛.md</span> 等。</p>
+
+<p>除单元测试外，开发期还用本地 mock 上游做过三种故障注入，验证整条流式链路：</p>
   <table>
     <thead><tr><th style="width:22%">注入</th><th style="width:38%">模拟</th><th>系统行为</th></tr></thead>
     <tbody>
@@ -821,6 +835,12 @@
   <p>
     研究队列同理：只有出现未收录成分时才入队，入队后也不是无限重试，而是单次研究 + 自动收录 + 事后可追溯。
     换句话说，<b>模型花掉的每一分钱，都对应一次用户主动发起的、且不会重复的请求</b>。
+  </p>
+  <p>
+    <b>国赛版增加的公开护栏：</b>若部署成在线演示，<span class="m">ApiRateLimitInterceptor</span> 对 /api 做按 IP 每分钟滑动窗口
+    （analyze 120、vision 8、explain 30、qa 20、login 10 等），叠加每 IP / 全站并发租约与全站每日预算（vision 240 / explain 1500 / qa 800；
+    demo 模式收紧为 1/2 频率与 1/4 预算），并支持 <span class="m">COSME_DEMO_MODE</span> 关闭管理台 API、强制关闭自动研究。
+    计数在内存、单实例演示级；多实例生产应换网关或 Redis。
   </p>
 </section>
 
@@ -1009,8 +1029,9 @@
   <table>
     <thead><tr><th style="width:18%">层次</th><th style="width:26%">手段</th><th style="width:14%">可重复</th><th>覆盖内容</th></tr></thead>
     <tbody>
-      <tr><td>单元</td><td>JUnit 5（<span class="m">mvn test</span>）</td><td class="ok">是</td><td>规则引擎 7 个用例；输出闸门与断流判定 6 个用例 / 40 条断言</td></tr>
+      <tr><td>单元</td><td>JUnit 5（<span class="m">mvn test</span>）</td><td class="ok">是</td><td>后端 10 个类 74 个用例；前端 Vitest 3 个文件 19 个用例；vue-tsc + ESLint 质量门</td></tr>
       <tr><td>链路</td><td>本地 mock 上游 + 故障注入</td><td class="ok">是</td><td>断流重试、重试失败回退、数字拦截三条路径</td></tr>
+      <tr><td>浏览器</td><td>Playwright-core + 本机 Edge headless</td><td class="ok">是</td><td>示例 → 报告 → 宣称切换 → 有依据追问 → 来源/引用高亮；0 console/page error</td></tr>
       <tr><td>接口</td><td>curl / 浏览器手动</td><td>部分</td><td>分析、流式解释、分享、成分库、管理接口</td></tr>
       <tr><td>验收</td><td>人工走查（桌面 + 390px）</td><td>否</td><td>空输入、超长、乱格式、拍照失败、断网、无 Key</td></tr>
     </tbody>
@@ -1019,10 +1040,12 @@
   <h2><span class="no">6.2</span>实测结果</h2>
   <div class="box">
     <b>命令：</b><span class="m">cd server &amp;&amp; mvn -B test</span><br />
-    <b>结果：</b><span class="m">Tests run: 40, Failures: 0, Errors: 0, Skipped: 0</span> ·
-    <span class="m">BUILD SUCCESS</span>（2026-11-17）<br />
-    <b>明细：</b><span class="m">AnalyzeServiceTest</span> 9 个 · <span class="m">ExplainGuardTest</span> 12 个 ·
-    <span class="m">ExplainFactsTest</span> 3 个 · <span class="m">AiSettingsTest</span> 3 个 · <span class="m">ResearchAgentTest</span> 13 个
+    <b>结果：</b><span class="m">Tests run: 74, Failures: 0, Errors: 0, Skipped: 0</span> ·
+    <span class="m">BUILD SUCCESS</span>（2026-12-27）<br />
+    <b>明细：</b><span class="m">AnalyzeServiceTest</span> 12 · <span class="m">ExplainGuardTest</span> 13 ·
+    <span class="m">ExplainFactsTest</span> 4 · <span class="m">AiSettingsTest</span> 3 · <span class="m">ResearchAgentTest</span> 13 ·
+    <span class="m">ResearchCommitServiceTest</span> 4 · <span class="m">ClaimServiceTest</span> 6 ·
+    <span class="m">EvidenceRetrieverTest</span> 8 · <span class="m">EvidenceGuardTest</span> 6 · <span class="m">ApiRateLimitInterceptorTest</span> 5
   </div>
 
   <table>
@@ -1053,6 +1076,7 @@
           · Agent 的决策分支与工具循环（单元测试：命中不调模型、非法重试、低置信度仍收录并标注、工具结果回灌、工具轮次上限、tools 降级）<br />
           · MCP Server 的协议实现（<span class="m">node mcp/test-mcp.mjs</span> 10 项：握手、工具清单、命中、未命中、限量、提交研究、未知方法）<br />
           · 产品级评测 22 个场景 + 5 次真实模型护栏调用（<span class="m">node docs/eval/run-eval.mjs</span>）<br />
+          · 国赛版：宣称核验 6 单测、检索 Hit@5 25/25（MRR 0.980）、真实模型证据问答 5/5、浏览器冒烟 PASS、限流 5 单测<br />
           · 断流判定与三级降级（单元 + 故障注入）<br />
           · 分析接口与流式接口的实际返回<br />
           · 桌面 1440 / 移动 390 两个宽度的渲染<br />
@@ -1064,7 +1088,8 @@
           · 非中文标签（日文、英文成分表）<br />
           · iOS Safari 真机（只在桌面 Chromium 与移动尺寸模拟下验证）<br />
           · 多用户并发（当前是单机 JSON 存储）<br />
-          · 浏览器级自动化回归（无 E2E 框架）
+          · 真实包装照片 OCR 准确率、真实用户访谈/付费数据<br />
+          · Docker 镜像本机未 build（只校验了 docker compose config；交付前在 Docker 环境实测）
         </td>
       </tr>
     </tbody>
@@ -1078,13 +1103,14 @@
   <table>
     <thead><tr><th style="width:22%">项</th><th>要求 / 说明</th></tr></thead>
     <tbody>
-      <tr><td>前端</td><td>Node 18+（实测 22）；<span class="m">npm install &amp;&amp; npm run dev</span>，默认 5173</td></tr>
+      <tr><td>前端</td><td>Node 22.12+（实测 22.20）；<span class="m">npm ci &amp;&amp; npm run dev</span>，默认 5173；质量门 <span class="m">typecheck / test / lint / build</span></td></tr>
       <tr><td>后端</td><td>JDK 11+（实测 JDK 21，编译目标 11）；<span class="m">mvn spring-boot:run</span>，默认 8082</td></tr>
       <tr><td>一键启动</td><td><span class="m">start-demo.bat</span> 同时拉起前后端；<span class="m">start-server.bat jar</span> 可改为 jar 方式</td></tr>
       <tr><td>跨域</td><td>开发期由 Vite 代理 <span class="m">/api → 127.0.0.1:8082</span>，避免后端开 CORS</td></tr>
       <tr><td>数据目录</td><td>默认 <span class="m">~/.cosme/data</span>，可用 <span class="m">-Dcosme.data.dir</span> 或环境变量 <span class="m">COSME_DATA_DIR</span> 覆盖；启动日志会打印实际目录</td></tr>
       <tr><td>密钥</td><td>不在仓库、不在前端；由管理台写入本地配置文件，仅本机可读</td></tr>
-      <tr><td>构建产物</td><td>首屏 JS 165 KB（gzip 65 KB）· CSS 70 KB（gzip 14 KB）；管理台/成分库/历史等路由按需加载（管理台另 85 KB），无外部 CDN 依赖</td></tr>
+      <tr><td>构建产物</td><td>Vite 8：主入口 101.5 KB（gzip 35.5）+ Vue 78.3 KB（gzip 30.3）+ CSS 79.3 KB（gzip 15.3）；管理台/成分库/历史等路由按需加载；无外部 CDN 依赖</td></tr>
+      <tr><td>Docker</td><td><span class="m">docker compose up -d --build</span>；Nginx 只发布 80（PORT 默认 8080），后端不暴露；默认 demo 模式；SSE 代理关闭缓冲（proxy_read_timeout 180s）</td></tr>
     </tbody>
   </table>
 
@@ -1152,6 +1178,23 @@
     而写库这一步永远在人的点击之后。
   </p>
 
+  <h3>T7　宣称核验：把“广告说的”变成可核对的位次证据</h3>
+  <p>
+    针对 8 条常见宣称，规则先找“责任成分”（按成分库功效分类关键词 + 少量标准名），再看它在配方里排第几：
+    前 10 位 = 位次有支撑；全部在第 11 位之后 = 疑似概念添加；没有对应成分 = 无对应成分；
+    还有未收录成分时只能说“证据不足”。不测浓度、不验功效、不评分，模型不参与；每条结果带 <span class="m">ruleId</span>、
+    对应成分、排位与“为什么算它”的原因。这是现有“排位推理”的直接产品化。
+  </p>
+
+  <h3>T8　有依据的追问（RAG）：先检索、再回答、引用可校验</h3>
+  <p>
+    服务端先用原始成分表重算规则事实，再用 BM25（中文相邻二元词）+ 完整成分名/别名加权，从 119 条成分库召回 Top-4 知识片段，
+    一起编号为来源；模型只能依据这些来源回答，每个事实句必须标 <span class="m">[n]</span>。
+    <span class="m">guardEvidence</span> 检查引用编号是否落在真实来源范围、摘引后是否仍有数字/百分比/医疗用语；
+    不过关整段回退。检索只负责“给模型看什么资料”，实体识别仍由精确名/别名决定，因此知识召回允许模糊而不污染判定。
+    检索层 25 条固定查询 Hit@5 25/25、MRR@5 0.980，真实模型证据问答 5/5；前端展示来源卡、引用高亮与真实步骤条。
+  </p>
+
   <h2><span class="no">7.2</span>应用创新点</h2>
 
   <h3>A1　个体化重排：同一瓶东西，结论随人而变</h3>
@@ -1207,7 +1250,7 @@
   <table>
     <thead><tr><th style="width:26%">局限</th><th>影响</th><th style="width:30%">如果继续做</th></tr></thead>
     <tbody>
-      <tr><td>成分库只有几十条</td><td>长尾成分经常未收录，覆盖率不足会频繁触发降级</td><td>扩充到千级并用研究队列持续补录</td></tr>
+      <tr><td>成分库 119 条（44 条 AI 研究待人工复核）</td><td>长尾成分经常未收录，覆盖率不足会频繁触发降级；多数条目还没有逐条法规出处</td><td>人工复核优先，逐步扩充并补条款级来源</td></tr>
       <tr><td>只支持中文标签</td><td>日文、英文成分表无法直接使用</td><td>INCI 名称索引已具备，需补英文解析与同义词</td></tr>
       <tr><td>单机 JSON 存储</td><td>不适合多人同时使用，也无法做云端历史</td><td>换成嵌入式数据库或服务端存储</td></tr>
       <tr><td>规则表靠人工维护</td><td>新法规、新成分需要人工更新</td><td>建立法规条目版本化与变更提醒</td></tr>
@@ -1216,13 +1259,14 @@
 
   <h2><span class="no">8.3</span>下一步</h2>
   <ol>
-    <li><b>工具化（Function Calling / MCP）：</b>把“查成分”“查限量”“提交研究”做成模型可调用的工具，
-      让解释阶段可以按需取证，而不是一次性拿到全部事实。</li>
-    <li><b>研究队列的 Agent 化：</b>从“单条补全”升级为“自己发现缺什么、分批研究、带证据提交”，
-      但人工复核的角色从「入库闸门」变成「事后审计」。</li>
-    <li><b>端侧能力：</b>用浏览器端小模型做初步分类，减少对上游的依赖，也让隐私叙事更彻底。</li>
-    <li><b>可评测性：</b>建立标注集，持续统计“结论与皮肤科医生判断的一致率”“解释被闸门拦截的比例”，
-      把现在的“设计过的可控”变成“被数据证明的可控”。</li>
+    <li><b>数据可信度：</b>优先人工复核本机库 44 条「待人工复核」AI 条目（12 条已确认 / 56 条 AI 来源）；
+      逐字段补法规名称、版本、条款或 INCI/标签来源、复核人与时间；再扩到 400+ 条。</li>
+    <li><b>RAG 深化：</b>建法规原文/限量条款语料，做条款级切块与引用；在 BM25 上评估是否需要稠密向量混合；
+      用 Recall@k、引用正确率与人工事实一致性验收。实体匹配仍保持精确/别名。</li>
+    <li><b>评测与可观测性：</b>补真实包装照片 OCR 准确率、真实用户可用性测试；统计解释/追问被闸门拦截率、P95 耗时与真实 token 成本
+      （当前接口不回传 usage）。</li>
+    <li><b>端侧与工程：</b>探索浏览器端小模型做初筛或本地脱敏；把限流/预算迁到网关或 Redis，补 Docker 镜像构建实测与更多 E2E。</li>
+    <li><b>产品与商业：</b>双品对比、宣称核验扩展到用户自定义宣称；真实用户访谈、试用与付费验证，用真实账单校准单位成本。</li>
   </ol>
 
   <div class="note good" style="margin-top:6mm">
@@ -1283,7 +1327,7 @@
   </table>
 
   <div class="note" style="margin-top:8mm">
-    <b>文档说明：</b>本文档所有代码路径、接口、测试结果均对应仓库当前提交（v1.0.0，规则库 2026.10）。
+    <b>文档说明：</b>本文档所有代码路径、接口、测试结果均对应仓库当前提交（v1.1.0 国赛版，规则库 2026.12，2026-12-27 更新）。
     文中提到的 mock 上游脚本、故障注入与截图脚本位于开发目录，不参与生产运行。
   </div>
 </section>

@@ -6,15 +6,18 @@ import LadderChart from './LadderChart.vue'
 import CompareBars from './CompareBars.vue'
 import StreamText from './StreamText.vue'
 import ProfileControls from './ProfileControls.vue'
-import { profileLabel } from '../lib/text.js'
-import { reportView } from '../lib/report.js'
-import { formatDateTime } from '../lib/format.js'
-import { getJSON } from '../lib/http.js'
-import { speak, stopSpeaking, synthesisSupported } from '../lib/speech.js'
+import ClaimVerify from './ClaimVerify.vue'
+import EvidenceQa from './EvidenceQa.vue'
+import { profileLabel } from '../lib/text'
+import { reportView } from '../lib/report'
+import { formatDateTime } from '../lib/format'
+import { getJSON } from '../lib/http'
+import { speak, stopSpeaking, synthesisSupported } from '../lib/speech'
 
 const props = defineProps({
   data: { type: Object, required: true },
   profile: { type: Object, required: true },
+  text: { type: String, default: '' },
   meta: { type: Object, default: null },
   version: { type: Object, default: null },
   recomputing: { type: Boolean, default: false },
@@ -50,14 +53,13 @@ const medFlags = computed(() => flags.value.filter((f) => f.level === 'medium'))
 const infoFlags = computed(() => flags.value.filter((f) => f.level === 'info'))
 
 const actives = computed(() => props.data.actives || [])
+const claims = computed(() => (Array.isArray(props.data.claims) ? props.data.claims : []))
 const insights = computed(() => props.data.insights || [])
 const unknown = computed(() => props.data.unknown || [])
 const researched = computed(() => props.data.researched || [])
 const researchQueued = computed(() => Number(props.data.researchQueued || 0) + Number(props.data.researchRunning || 0))
 const researchFailed = computed(() => Number(props.data.researchFailed || 0))
 const researchReview = computed(() => Number(props.data.researchReview || 0))
-const failedReason = computed(() => String(props.data.researchFailedReason || ''))
-
 /** 未收录成分的名字：研究期间用来告诉用户「正在查哪些」 */
 const unknownNames = computed(() => {
   const list = props.data?.unknown || props.data?.unresolved || []
@@ -183,8 +185,10 @@ const anchors = computed(() => {
     if (sequence.value.length) list.push({ id: 'ladder', label: '成分对比' })
     if (showRisks.value) list.push({ id: 'risks', label: '风险' })
     if (actives.value.length) list.push({ id: 'actives', label: '功效' })
+    if (claims.value.length) list.push({ id: 'claims', label: '宣称' })
     if (insights.value.length) list.push({ id: 'insights', label: '发现' })
     if (infoFlags.value.length) list.push({ id: 'regs', label: '法规' })
+    if (props.text && props.text.trim()) list.push({ id: 'qa', label: '追问' })
   }
   return list
 })
@@ -422,11 +426,11 @@ onMounted(async () => {
         </div>
         <h1 class="vhead serif">{{ view.headline }}</h1>
         <StreamText
-          v-if="!unrecognized && view.level !== 'insufficient'"
+          v-if="!unrecognized && view.level !== 'insufficient' && text && text.trim()"
           :key="explainKey"
           class="vsum"
           url="/api/explain/stream"
-          :payload="{ report: data, profile: profile }"
+          :payload="{ text: text, profile: profile }"
           :fallback="view.summary"
         />
         <p v-else class="vsum">{{ view.summary }}</p>
@@ -651,6 +655,8 @@ onMounted(async () => {
         </ul>
       </section>
 
+      <ClaimVerify v-if="!unrecognized && claims.length" :claims="claims" @select="openIngredient" />
+
       <section v-if="!unrecognized && insights.length" id="insights" class="card reveal" style="--i: 5">
         <h2 class="h2 serif sec-title">几个发现</h2>
         <ol class="insights">
@@ -676,6 +682,8 @@ onMounted(async () => {
           </article>
         </div>
       </section>
+
+      <EvidenceQa v-if="!unrecognized" :text="text" :profile="profile" :data="data" />
 
       <div class="report-foot no-print">
         <button type="button" class="btn" @click="emit('back')">调整成分表</button>

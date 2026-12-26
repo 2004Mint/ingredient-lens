@@ -18,9 +18,11 @@ import java.util.*;
 public class AnalyzeService {
 
     private final IngredientRepository repo;
+    private final ClaimService claimService;
 
-    public AnalyzeService(IngredientRepository repo) {
+    public AnalyzeService(IngredientRepository repo, ClaimService claimService) {
         this.repo = repo;
+        this.claimService = claimService;
     }
 
     /** 单次分析最多处理的成分数：防止把整篇宣传语粘进来时把报告撑爆 */
@@ -190,6 +192,8 @@ public class AnalyzeService {
         out.put("ladder", ladder);
         out.put("sequence", sequence);
         out.put("insights", buildInsights(ladder, actives, sensitive));
+        // 宣称核验：广告说的和成分表写的对不对得上。规则判定，模型不参与。
+        out.put("claims", claimService.verify(ladder, sequence.size() - ladder.size()));
         out.put("profile", profile);
         out.put("ingredientLibrarySize", repo.size());
         return out;

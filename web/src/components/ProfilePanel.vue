@@ -1,8 +1,8 @@
 <script setup>
 import ProfileControls from './ProfileControls.vue'
-import { profileLabel } from '../lib/text.js'
+import { profileLabel } from '../lib/text'
 
-const props = defineProps({
+defineProps({
   modelValue: { type: Object, required: true },
   loading: { type: Boolean, default: false },
   phase: { type: Number, default: 0 },

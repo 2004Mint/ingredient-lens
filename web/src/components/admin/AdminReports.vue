@@ -1,7 +1,7 @@
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
-import { formatBytes, formatDateTime } from '../../lib/format.js'
-import { levelMeta } from '../../lib/admin.js'
+import { formatBytes, formatDateTime } from '../../lib/format'
+import { levelMeta } from '../../lib/admin'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },

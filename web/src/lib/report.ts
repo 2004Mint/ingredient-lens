@@ -1,16 +1,27 @@
-import { VERDICT_LABEL, profileLabel } from './text.js'
-import { formatDateTime } from './format.js'
+import { VERDICT_LABEL, profileLabel } from './text.ts'
+import { formatDateTime } from './format.ts'
+import type {
+  AnalysisReport,
+  ReportDelta,
+  ReportMeta,
+  ReportViewState,
+  RiskFlag
+} from './types'
 
-const LEVEL_CLASS = {
+const LEVEL_CLASS: Record<string, string> = {
   avoid: 'lv-avoid',
   caution: 'lv-caution',
   good: 'lv-good'
 }
 
 /** 把「风险提示」摊平成可用于比较的集合：同一成分只算一次 */
-export function riskFacts(report) {
+export function riskFacts(report: AnalysisReport | null | undefined): {
+  count: number
+  names: Set<string>
+  flags: RiskFlag[]
+} {
   const flags = (report?.flags || []).filter((f) => f.level !== 'info')
-  const names = new Set()
+  const names = new Set<string>()
   for (const f of flags) {
     for (const n of f.ingredients || []) names.add(n)
   }
@@ -24,8 +35,9 @@ export function riskFacts(report) {
  * 一个成分都没认出来时如果照搬 good，页面会变成绿色的「可以放心」——
  * 这是最危险的一种好看。所以覆盖率不足时，这里改成「未能解读 / 信息不足」。
  */
-export function reportView(report) {
+export function reportView(report: AnalysisReport): ReportViewState {
   const verdict = report?.verdict || {}
+  const levelKey = verdict.level || ''
   const total = Number(report?.total || 0)
   const matched = Number(report?.matched || 0)
 
@@ -61,8 +73,8 @@ export function reportView(report) {
 
   return {
     level: verdict.level || 'good',
-    label: VERDICT_LABEL[verdict.level] || '',
-    cls: LEVEL_CLASS[verdict.level] || 'lv-good',
+    label: VERDICT_LABEL[levelKey] || '',
+    cls: LEVEL_CLASS[levelKey] || 'lv-good',
     headline: verdict.headline || '',
     summary: verdict.summary || '',
     unrecognized: false,
@@ -72,21 +84,21 @@ export function reportView(report) {
   }
 }
 
-function reasonKeys(report) {
-  const keys = new Set()
+function reasonKeys(report: AnalysisReport | null | undefined): Set<string> {
+  const keys = new Set<string>()
   for (const f of (report?.flags || []).filter((f) => f.level !== 'info')) {
     for (const n of f.ingredients || []) keys.add(`${f.level}|${f.type}|${n}`)
   }
   return keys
 }
 
-function describeReasons(keys) {
-  const byLabel = new Map()
+function describeReasons(keys: Iterable<string>): string {
+  const byLabel = new Map<string, string[]>()
   for (const key of keys) {
     const [level, type, name] = key.split('|')
     const label = `${type} · ${level === 'high' ? '避开' : '留意'}`
     if (!byLabel.has(label)) byLabel.set(label, [])
-    byLabel.get(label).push(name)
+    byLabel.get(label)!.push(name || '')
   }
   return [...byLabel.entries()]
     .slice(0, 2)
@@ -98,7 +110,10 @@ function describeReasons(keys) {
  * 换档案后重算的变化说明。
  * 这是「个体化」最直接的证据：不是让用户自己对比报告，而是直接告诉他差别在哪。
  */
-export function buildDelta(prev, next) {
+export function buildDelta(
+  prev: AnalysisReport | null | undefined,
+  next: AnalysisReport | null | undefined
+): ReportDelta | null {
   if (!prev || !next) return null
   const before = riskFacts(prev)
   const after = riskFacts(next)
@@ -124,15 +139,15 @@ export function buildDelta(prev, next) {
     return null
   }
 
-  const bits = []
+  const bits: string[] = []
   bits.push(
     before.count === after.count
       ? `风险成分仍是 ${after.count} 个`
       : `风险成分 ${before.count} → ${after.count} 个`
   )
 
-  const RANK = { avoid: 2, caution: 1, good: 0 }
-  const severity = (RANK[next.verdict?.level] || 0) - (RANK[prev.verdict?.level] || 0)
+  const RANK: Record<string, number> = { avoid: 2, caution: 1, good: 0 }
+  const severity = (RANK[next.verdict?.level || ''] || 0) - (RANK[prev.verdict?.level || ''] || 0)
   if (severity > 0) bits.push('风险等级上升')
   else if (severity < 0) bits.push('风险等级下降')
 
@@ -151,20 +166,20 @@ export function buildDelta(prev, next) {
   return {
     tone: after.count > before.count ? 'up' : after.count < before.count ? 'down' : 'same',
     title: levelChanged
-      ? `换成「${profileLabel(next.profile)}」后，结论变为「${VERDICT_LABEL[next.verdict?.level] || ''}」`
+      ? `换成「${profileLabel(next.profile)}」后，结论变为「${VERDICT_LABEL[next.verdict?.level || ''] || ''}」`
       : `按「${profileLabel(next.profile)}」重算`,
     detail: bits.join('；')
   }
 }
 
 /** 生成可粘贴到聊天/文档里的纯文本结论 */
-export function buildReportText(report, meta = {}) {
+export function buildReportText(report: AnalysisReport | null | undefined, meta: ReportMeta = {}): string {
   if (!report) return ''
   const view = reportView(report)
-  const lines = []
+  const lines: string[] = []
 
   lines.push(meta.productName ? meta.productName : '成分镜报告')
-  const headBits = []
+  const headBits: string[] = []
   if (meta.id) headBits.push(`分析编号 ${meta.id}`)
   if (meta.createdAt) headBits.push(formatDateTime(meta.createdAt))
   if (meta.ruleVersion) headBits.push(`规则库 ${meta.ruleVersion}`)
@@ -191,8 +206,9 @@ export function buildReportText(report, meta = {}) {
     lines.push(`注意：只识别出 ${view.matched}/${view.total} 个成分，结论可能不完整。`)
   }
 
-  if ((report.researched || []).length) {
-    lines.push(`AI 已补全 ${report.researched.length} 个成分并加入待研究库，报告已按新数据重算。`)
+  const researched = report.researched || []
+  if (researched.length) {
+    lines.push(`AI 已补全 ${researched.length} 个成分并加入待研究库，报告已按新数据重算。`)
   }
   const queuedResearch = Number(report.researchQueued || 0) + Number(report.researchRunning || 0)
   if (queuedResearch > 0) {

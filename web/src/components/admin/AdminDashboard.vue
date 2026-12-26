@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
-import { formatDateTime, formatUptime } from '../../lib/format.js'
-import { levelMeta } from '../../lib/admin.js'
+import { formatDateTime, formatUptime } from '../../lib/format'
+import { levelMeta } from '../../lib/admin'
 
 const props = defineProps({
   stats: { type: Object, default: null },

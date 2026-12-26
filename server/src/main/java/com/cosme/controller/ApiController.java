@@ -8,6 +8,7 @@ import com.cosme.service.ResearchTaskStore;
 import com.cosme.service.VisionException;
 import com.cosme.service.VisionService;
 import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,6 +29,17 @@ public class ApiController {
     private final IngredientRepository ingredientRepository;
     private final ResearchTaskStore researchTasks;
     private final AiConfigService aiConfig;
+
+    /**
+     * 公网演示可设 cosme.public-research=false：报告照常出，但不再因为一次
+     * analyze 就自动往研究队列里塞任务、消耗模型额度。本机默认开启。
+     */
+    @Value("${cosme.public-research:true}")
+    private boolean publicResearch;
+
+    /** demo 模式下无论 public-research 怎么设都不自动入队，避免公网演示烧额度。 */
+    @Value("${cosme.demo-mode:false}")
+    private boolean demoMode;
 
     public ApiController(AnalyzeService analyzeService, VisionService visionService,
                          IngredientRepository ingredientRepository,
@@ -159,7 +171,8 @@ public class ApiController {
             // 未收录 token 先进入持久化研究队列；worker 在后端异步研究，
             // 不再要求 AI 当场成功，也不会让失败/超限的 token 无声消失。
             // body.research=false 只给自动化评测用：评测要可重复，不能每跑一次就往队列里塞数据。
-            boolean withResearch = !"false".equals(String.valueOf(body.get("research")));
+            boolean withResearch = !"false".equals(String.valueOf(body.get("research")))
+                    && publicResearch && !demoMode;
             Object unresolvedValue = report.get("unresolved");
             if (!(unresolvedValue instanceof List)) unresolvedValue = report.get("unknown");
             if (withResearch && unresolvedValue instanceof List) {

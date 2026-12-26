@@ -24,3 +24,13 @@ logging:
     console: "%d{HH:mm:ss} %-5level %msg%n"
   charset:
     console: UTF-8
+
+# 成分镜自己的运行开关（都可用环境变量覆盖）
+cosme:
+  # 公网演示模式：收紧限流、关闭管理台 API、建议同时关闭自动研究
+  demo-mode: ${COSME_DEMO_MODE:false}
+  # 是否允许 /api/analyze 自动把未收录成分送进研究队列（会调用文本模型）
+  public-research: ${COSME_PUBLIC_RESEARCH:true}
+  rate-limit:
+    # 只有前面确实有自己配置的反向代理时才设 true，否则客户端可伪造 X-Forwarded-For
+    trust-forwarded: ${COSME_TRUST_FORWARDED:false}

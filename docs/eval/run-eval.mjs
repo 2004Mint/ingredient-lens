@@ -19,7 +19,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { reportView } from '../../web/src/lib/report.js'
+import { reportView } from '../../web/src/lib/report.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const args = process.argv.slice(2)
@@ -234,7 +234,8 @@ if (WITH_GUARD && spec.guard?.length) {
         profile: c.profile || { skin: 'normal', sensitive: false, pregnant: false },
         research: false
       })
-      payload = { report, profile: c.profile || { skin: 'normal', sensitive: false, pregnant: false } }
+      // /api/explain/stream 不再采信浏览器回传的 report：只发原始成分表，由服务端重新分析
+      payload = { text: expand(c), profile: c.profile || { skin: 'normal', sensitive: false, pregnant: false } }
       path = '/api/explain/stream'
     } else {
       payload = g.payload

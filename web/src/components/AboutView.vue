@@ -1,8 +1,8 @@
 <script setup>
 import { ref } from 'vue'
-import { postJSON } from '../lib/http.js'
+import { postJSON } from '../lib/http'
 
-const props = defineProps({ version: { type: Object, default: () => ({}) } })
+defineProps({ version: { type: Object, default: () => ({}) } })
 
 const message = ref('')
 const contact = ref('')
@@ -110,6 +110,7 @@ async function submitFeedback() {
 
       <h2 class="h2 serif">更新日志</h2>
       <ol class="changelog">
+        <li><b>v1.1.0</b><span>国赛版：宣称核验（8 条宣称 × 四档位次证据）；有依据的追问（BM25 检索、编号来源、逐句 [n] 引用、引用/数字/医疗用语护栏）；解释与追问改为服务端重算事实；公开接口限流、并发租约、每日预算与 demo 模式；前端 lib 迁 TypeScript、Vitest/ESLint/Prettier、Vite 8；Docker Compose 部署。</span></li>
         <li><b>v1.0.0</b><span>产品化：成分库页面、方法页、报告编号与历史、分享链接、版本与数据来源、管理控制台（模型 / 成分 / 研究任务 / 分享 / 反馈 / 系统）、成分 AI 研究、研究任务队列与报告自动刷新、总 API 回退、拍照识别产品名自动填入、报告成分详情卡、成分添加时间与排序、括号变体自动合并别名。</span></li>
         <li><b>v0.9.0</b><span>结论可信度降级（未能解读 / 信息不足）、报告内档案即时重算、移动端与无障碍打磨。</span></li>
         <li><b>v0.1.0</b><span>核心链路：成分切分、匹配、梯队推断、个体化规则与报告页。</span></li>
@@ -118,7 +119,7 @@ async function submitFeedback() {
       <h2 class="h2 serif">反馈与纠错</h2>
       <p>
         发现成分名写错、限量过期、结论不合理，或者只是想说一句「这里看不懂」，都可以留在这里。
-        反馈会保存在本机服务的 <code>server/data/feedback.jsonl</code>，不会发往第三方。
+        反馈会保存在本机服务的数据目录（默认 <code>~/.cosme/data/feedback.jsonl</code>），不会发往第三方。
       </p>
       <form class="feedback" @submit.prevent="submitFeedback">
         <textarea

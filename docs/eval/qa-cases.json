@@ -1,0 +1,43 @@
+[
+  {
+    "id": "Q01",
+    "title": "位次追问：烟酰胺排在后段还有用吗",
+    "text": "水、甘油、丙二醇、丁二醇、1,2-戊二醇、透明质酸钠、泛醇、卡波姆、氢氧化钠、苯氧乙醇、羟苯甲酯、烟酰胺、香精、柠檬烯",
+    "profile": { "skin": "oily", "sensitive": true, "pregnant": false },
+    "question": "烟酰胺排这么靠后还有用吗？",
+    "mustMention": ["烟酰胺"]
+  },
+  {
+    "id": "Q02",
+    "title": "孕期风险：这瓶晚霜孕期能用吗",
+    "text": "水、角鲨烷、视黄醇、视黄醇棕榈酸酯、生育酚、聚二甲基硅氧烷、鲸蜡硬脂醇、苯氧乙醇、香精",
+    "profile": { "skin": "normal", "sensitive": false, "pregnant": true },
+    "question": "孕期能用这瓶吗？",
+    "mustMention": ["视黄醇"]
+  },
+  {
+    "id": "Q03",
+    "title": "酸类成分的排位与注意",
+    "text": "水、羟基乙酸、乳酸、水杨酸、氢氧化钠、泛醇、尿囊素、苯氧乙醇",
+    "profile": { "skin": "normal", "sensitive": false, "pregnant": false },
+    "question": "水杨酸在这里排第几？需要注意什么？",
+    "mustMention": ["水杨酸"]
+  },
+  {
+    "id": "Q04",
+    "title": "解释结论来源",
+    "text": "水、甘油、丙二醇、丁二醇、1,2-戊二醇、透明质酸钠、泛醇、烟酰胺、苯氧乙醇、羟苯甲酯、香精、柠檬烯",
+    "profile": { "skin": "oily", "sensitive": true, "pregnant": false },
+    "question": "这份报告为什么得出这个结论？",
+    "mustMention": []
+  },
+  {
+    "id": "Q05",
+    "title": "宣称核验：美白提亮有没有支撑",
+    "text": "水、甘油、丙二醇、丁二醇、1,2-戊二醇、透明质酸钠、泛醇、卡波姆、氢氧化钠、苯氧乙醇、羟苯甲酯、烟酰胺、香精、柠檬烯",
+    "profile": { "skin": "oily", "sensitive": true, "pregnant": false },
+    "question": "「美白提亮」这条宣称，成分表有支撑吗？",
+    "mustMention": ["烟酰胺"],
+    "mustMentionAny": ["概念添加", "后段", "靠后", "不够"]
+  }
+]

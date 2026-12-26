@@ -1,6 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { streamJSON } from '../lib/sse.js'
+import { streamJSON } from '../lib/sse'
 
 /**
  * 流式解释文本。

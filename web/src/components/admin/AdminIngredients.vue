@@ -9,7 +9,7 @@ import {
   STATUS_OPTIONS,
   riskTags,
   statusMeta
-} from '../../lib/admin.js'
+} from '../../lib/admin'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
@@ -178,11 +178,6 @@ function togglePage(event) {
 function toggleAllFiltered(event) {
   if (event.target.checked) selected.value = filtered.value.map((i) => i.name)
   else selected.value = []
-}
-
-function toggleAllCurrent() {
-  if (allFilteredSelected.value) selected.value = []
-  else selected.value = filtered.value.map((i) => i.name)
 }
 
 function selectedNames(max = 10) {

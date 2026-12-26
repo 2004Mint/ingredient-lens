@@ -4,11 +4,17 @@ import vue from '@vitejs/plugin-vue'
 export default defineConfig({
   plugins: [vue()],
   build: {
-    // 把框架单独拆出来：业务代码改动时，Vue 那份 chunk 仍可命中浏览器缓存
-    rollupOptions: {
+    // Vite 8 / Rolldown：把框架单独拆出来，业务代码改动时 Vue chunk 仍可命中浏览器缓存
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          vue: ['vue']
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vue',
+              test: /node_modules[\\/](?:@vue|vue)[\\/]/,
+              priority: 10
+            }
+          ]
         }
       }
     }

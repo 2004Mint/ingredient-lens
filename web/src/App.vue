@@ -6,11 +6,11 @@ import PageSkeleton from './components/PageSkeleton.vue'
 import ProfilePanel from './components/ProfilePanel.vue'
 import ReportView from './components/ReportView.vue'
 import Ruler from './components/Ruler.vue'
-import { getJSON, postJSON } from './lib/http.js'
-import { ingredientTokens, inspectInput, profileLabel, splitByWhitespace } from './lib/text.js'
-import { buildDelta, buildReportText, reportView } from './lib/report.js'
-import { clearHistory, loadHistory, removeHistory, upsertHistory } from './lib/history.js'
-import { createRecognition, recognitionErrorText, recognitionSupported } from './lib/speech.js'
+import { getJSON, postJSON } from './lib/http'
+import { ingredientTokens, inspectInput, profileLabel, splitByWhitespace } from './lib/text'
+import { buildDelta, buildReportText, reportView } from './lib/report'
+import { clearHistory, loadHistory, removeHistory, upsertHistory } from './lib/history'
+import { createRecognition, recognitionErrorText, recognitionSupported } from './lib/speech'
 
 /**
  * 路由级组件按需加载：管理台、成分库、方法、关于、历史都不进首屏。
@@ -49,8 +49,8 @@ const meta = ref(null)
 const historyItems = ref([])
 const version = ref({
   name: '成分镜',
-  version: '1.0.0',
-  rulesVersion: '2026.10',
+  version: '1.1.0',
+  rulesVersion: '2026.12',
   libraryVersion: '2026.10',
   librarySize: 60,
   apiVersion: 'v1'
@@ -577,15 +577,6 @@ async function openShared(id) {
 
 function recallSharedReport(json, m) {
   historyItems.value = upsertHistory(historyEntryFor(json, m, true))
-}
-
-function closeAdmin() {
-  if (window.location.hash) {
-    window.location.hash = ''
-  } else {
-    route.value = ''
-    loadMeta()
-  }
 }
 
 function onHashChange() {
@@ -1229,6 +1220,7 @@ onBeforeUnmount(() => {
     <ReportView
       v-else
       :data="report"
+      :text="text"
       :profile="profile"
       :meta="meta"
       :version="version"

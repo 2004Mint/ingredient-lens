@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref } from 'vue'
-import { getJSON } from '../lib/http.js'
+import { getJSON } from '../lib/http'
 import AdminDashboard from './admin/AdminDashboard.vue'
 import AdminApiPanel from './admin/AdminApiPanel.vue'
 import AdminIngredients from './admin/AdminIngredients.vue'

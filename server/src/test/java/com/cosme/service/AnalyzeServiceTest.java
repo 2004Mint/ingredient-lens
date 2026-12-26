@@ -30,7 +30,7 @@ class AnalyzeServiceTest {
         System.setProperty("cosme.data.dir", testDataDir.toString());
         repository = new IngredientRepository();
         repository.load();
-        service = new AnalyzeService(repository);
+        service = new AnalyzeService(repository, new ClaimService());
     }
 
     @AfterAll

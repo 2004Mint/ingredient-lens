@@ -6,8 +6,9 @@
 把化妆品包装背面那一片没人看得完的小字，翻译成「对你」的结论：哪些成分该避开、哪些功效是概念添加、哪些限量需要注意。
 
 > 全国高校 AI Web 开发挑战赛 · 本科 B 组
-> 当前状态：v1.0 产品化原型
+> 当前状态：**v1.1.0 国赛版（2026-12-27）**：新增宣称核验、有依据的追问（RAG）、公开接口护栏与 Docker 部署
 > 产品化差距、指标与路线图：[docs/04-产品化清单.md](docs/04-产品化清单.md)
+> 国赛版证据与变更：[评测记录-v2-国赛.md](docs/eval/评测记录-v2-国赛.md) · [RAG 评测](docs/eval/RAG评测记录-v1.md) · [证据问答评测](docs/eval/QA评测记录-v1.md)
 >
 > 3 分钟投稿视频（屏幕演示 + Breeze-TTS-2 madara 音色 + 逐句字幕）：[docs/03-成分镜_3分钟投稿版_madara.mp4](docs/03-成分镜_3分钟投稿版_madara.mp4)。**注意：赛项要求演示视频 5–8 分钟，3 分钟版只能当补充素材。**
 >
@@ -30,6 +31,17 @@
 成分镜做的事，就是把「排在第几位」这个位置信息翻译成用户能立刻理解的结论，并按用户自己的肤质、敏感史、孕期状态重新排序风险。
 
 ## 当前已实现
+
+### 国赛版新增（v1.1.0）
+
+- [x] **宣称核验**：输入配方后自动核验 8 条常见宣称（美白提亮 / 抗老紧致 / 保湿滋润 / 舒缓修护 / 控油 / 抗氧化 / 防晒 / 去角质），输出「位次有支撑 / 疑似概念添加 / 无对应成分 / 证据不足」四档；每条都给规则编号、对应成分与排位，**不调用模型、不测浓度、不验功效**
+- [x] **有依据的追问（RAG）**：BM25（中文二元词）+ 完整成分名/别名加权的词法检索，从 119 条成分库召回 Top-4，与规则事实一起编号为来源；回答逐句标注 `[n]`，由后端校验引用范围、数字/百分比与医疗用语，不过关整段回退检索摘要；含规则事实来源与可展开原文的来源卡
+- [x] **RAG 的边界**：实体识别仍走精确名/别名（不让检索决定成分是什么）；检索只负责「给模型看哪些知识」。知识检索不调用 embedding API、零额外费用
+- [x] **解释接口不再信任浏览器回传的报告**：`/api/explain/stream` 与 `/api/qa/stream` 都只接收原始成分表 + 档案，由服务端重新分析后再生成；报告事实因此不能被伪造
+- [x] **公开接口护栏**：按 IP 每分钟滑动窗口 + 每 IP/全站同时在飞上限 + 视觉/解释/问答全站每日预算 + 登录限流；`COSME_DEMO_MODE=true` 时收紧限额、关闭管理台 API、强制关闭自动研究（[配置示例](.env.example)）
+- [x] **前端工程化**：`lib/` 全部迁到 TypeScript（类型定义在 `src/lib/types.ts`），`vue-tsc --noEmit` 零错误；Vitest 19 个单测；ESLint 0 错误；Prettier 配置；Vite 8 + Rolldown 分包；`npm audit` 0 漏洞
+- [x] **可部署**：多阶段 `server/Dockerfile`、`web/Dockerfile`（Nginx 反代 + SSE 不缓冲）、`docker-compose.yml`、`.dockerignore`、`nginx.conf`；公网演示只暴露 Nginx，后端不直接对外
+- [x] **证据材料**：74 个后端测试（10 类）、19 个前端单测、22 场景产品评测、5 条真实护栏调用、25 条检索评测（Hit@5 25/25、MRR@5 0.980）、5 条真实模型证据问答评测（5/5）
 
 - [x] 成分表文本输入与切分（兼容「1,2-戊二醇」这类数字逗号）
 - [x] 成分知识库：内置 75 个高频成分（含常用 CI 着色剂编号），AI 研究补全后本机当前 119 条；作用、致痘性、刺激性、孕期/敏感肌禁忌、法规限量
@@ -72,7 +84,7 @@
 - [x] 产品化：成分库（119 条可搜索/筛选）、解读方法、关于与隐私、历史报告、404
 - [x] 报告资产化：产品名、分析编号、生成时间、规则库版本，本机历史最近 20 份，短链接分享
 - [x] 版本与健康接口、PWA manifest / OG 分享图、后端规则引擎回归测试
-- [x] 前端按需加载：管理台/成分库/历史/方法/关于各自独立 chunk，首屏 JS 277 KB → 165 KB（gzip 98 KB → 65 KB）
+- [x] 前端按需加载：管理台/成分库/历史/方法/关于各自独立 chunk；Vite 8 构建下主入口 101.5 KB（gzip 35.5）+ Vue 78.3 KB（gzip 30.3），其余路由按需加载
 
 ## 管理控制台
 
@@ -82,12 +94,12 @@
 - **概览**：成分库 / 待研究 / 已确认 / 分享四个 KPI，最近分享、最新反馈、运行状态、检查清单。
 - **API 与模型**：总 API 是默认值；视觉 / 研究留空的字段逐项回退总 API。支持拉取模型、视觉假标签测试、研究 JSON 测试，保存立即生效。
 - **成分数据**：待研究 / 已确认 / 已拒绝三个页签；支持搜索、角色、风险筛选、排序（最新添加 / 最早添加 / 名称 A–Z）、全选/批量审核、单条与批量 AI 研究、编辑、删除、恢复内置库。表格列为：成分、**深度描述**、角色/分类、风险标签、**添加时间**、状态、操作；默认最新添加在最顶，新增后自动回到对应状态页第一页。
-  - 新成分写入 `ct` / `ut`；内置 60 条没有真实录入时间，用库版本月份（2026-10-01）作为稳定回退值，并在表格标注「内置库」。
+  - 新成分写入 `ct` / `ut`；内置条目没有真实录入时间，用库版本月份（2026-10-01）作为稳定回退值，并在表格标注「内置库」。
   - 编辑只更新 `ut`，不会把老成分顶到最新；AI 新建成分按创建时间排到最前。
   - 深度描述在编辑弹窗可手改；AI 研究成功后，模型返回的 2–4 句描述会覆盖这个字段，并在前台成分卡片展示。
   - 描述留空时前台卡片回退显示一句话「作用」。
   - 待研究与已确认参与报告匹配；已拒绝只保留审计，不参与匹配。
-  - 原始 60 条成分进入「待研究」；AI 研究结果也回「待研究」，参与匹配并在报告注明 AI 补全；管理台可以把条目确认为「已确认」或拒绝，确认不是收录的前置条件。
+  - 内置条目进入「待研究」；AI 研究结果也回「待研究」，参与匹配并在报告注明 AI 补全；管理台可以把条目确认为「已确认」或拒绝，确认不是收录的前置条件。
   - AI 结果会带置信度、研究模型与依据，方便复核；改动写 `~/.cosme/data/ingredients.json`，立即重建索引。
 - **研究任务**：扫描到的未收录 token 会先进入 `~/.cosme/data/research-tasks.json`，由研究 Agent 处理。队列状态有五档：`queued` 排队 / `researching` 研究中 / **`review` 待复核（仅历史遗留）/ `done` 已完成 / `failed` 失败。
   - **Agent 自己写库**：字段校验通过就收录（`source=ai`、`status=pending`、带置信度与依据），不需要人工点通过；写库统一走 `ResearchCommitService`，冲突时不覆盖已有条目。
@@ -102,14 +114,16 @@
 
 ![管理控制台 · 成分数据](docs/shot-admin-ingredients.png)
 
-## 尚未实现
+## 尚未实现 / 已知边界
 
-- [ ] 视觉模型需自备支持看图的 Key（可在管理控制台 `#/admin` 配置）
-- [ ] 研究 API 需自备支持 JSON 输出的文本模型 Key（不配置时任务仍入队，但不会自动处理）
-- [ ] 报告解释交给 LLM（当前为模板生成；AI 目前只用于成分研究，不参与风险判定）
-- [ ] 成分库扩充到 400+
+> 省赛时列出的「生成式解释 + SSE、知识检索、宣称核验、MCP、限流、TypeScript、Docker」已在 v1.1.0 补齐。以下是仍然诚实存在的长期项：
+
+- [ ] 视觉模型与研究模型仍需部署者自备支持对应能力的 Key（控制台或环境变量配置）
+- [ ] 成分库仍是 119 条（内置 75 + AI 研究补全），离 400+ 有差距；多数内置条目只有全局来源，**没有逐条法规条款/版本**
+- [ ] 本机库 56 条 AI 研究结果里 12 条已确认、44 条「待人工复核」仍参与匹配；置信度是模型自评，不是准确率。国赛后优先补人工复核
 - [ ] 双品对比、替代品推荐
-- [ ] MCP 工具封装
+- [ ] 真实用户访谈、付费验证、长期运营数据；当前商业与成本为估算而非实收
+- [ ] 限流计数在单进程内存里，适用于单机演示；多实例生产应换网关限流 / Redis
 
 ---
 
@@ -117,10 +131,13 @@
 
 | 层 | 选型 | 说明 |
 |---|---|---|
-| 前端 | Vue 3 + Vite | 组件化，无 UI 框架依赖，样式手写 |
-| 后端 | Spring Boot 2.7.18 | 本机 JDK 11，故不用 3.x |
-| 成分库 | JSON + 内存索引 | 预审版；正式版迁 MySQL |
-| 视觉 | OpenAI 兼容协议 | 通义千问 VL / GLM-4V / 硅基流动均可 |
+| 前端 | Vue 3 + Vite 8（Rolldown）+ TypeScript | `lib/` 已迁 TS，vue-tsc 0 错误；Vitest 19 个单测；ESLint 0 错误；组件化、无 UI 框架依赖 |
+| 后端 | Spring Boot 2.7.18（Java 11 字节码） | 为了本机 JDK 11 兼容保留 2.7；测试在 JDK 11 下通过 |
+| 判定 | 确定性规则引擎 | 概念添加、风险、宣称核验；模型不碰判定 |
+| 知识检索 | BM25（中文二元词）+ 名称/别名加权 | 只在成分库知识片段上做召回；实体匹配仍走精确名/别名 |
+| 生成 | OpenAI 兼容协议 + SSE | 结论解释流式；证据问答带 `[n]` 引用；数字/医疗用语/引用范围护栏 |
+| 数据 | JSON + 内存索引 | 119 条（内置 75 + 本机 AI 补全；其中 44 条待人工复核）；单机演示规模 |
+| 部署 | Docker Compose + Nginx | 多阶段构建；后端不暴露；SSE 不缓冲；demo 模式默认收紧 |
 
 ## 目录结构
 
@@ -137,11 +154,17 @@ AIWEB/
 │   │   │   │   ├── AdminIngredientController.java 成分列表 / 增删改 / 审核 / 研究 / 恢复内置库
 │   │   │   │   ├── AdminResearchTaskController.java 研究任务列表 / 重试 / 删除
 │   │   │   │   ├── ShareController.java         分享报告短链
-│   │   │   │   └── FeedbackController.java      本机反馈
+│   │   │   │   ├── FeedbackController.java      本机反馈
+│   │   │   │   ├── ExplainController.java       结论/成分解释（服务端重算事实）
+│   │   │   │   └── EvidenceQaController.java    有依据的追问 + 检索调试
 │   │   │   └── service/
 │   │   │       ├── IngredientRepository.java    成分库、匹配、状态、自定义覆盖与热重载
 │   │   │       ├── IngredientAdminService.java  控制台成分校验、审核与 AI 结果落盘
 │   │   │       ├── AnalyzeService.java          规则引擎与报告
+│   │   │       ├── ClaimService.java            宣称核验（确定性，8 条宣称）
+│   │   │       ├── EvidenceRetriever.java       RAG 的 R：BM25 + 名称/别名加权
+│   │   │       ├── EvidenceQaService.java       RAG 编排：规则事实重算 + Top-4 来源
+│   │   │       ├── ExplainService.java          SSE 解释 / 证据回答 / 护栏
 │   │   │       ├── AiSettings.java              总 API / 视觉 / 研究配置对象
 │   │   │       ├── AiSettingsStore.java         配置落盘 data/ai-settings.json
 │   │   │       ├── AiConfigService.java         配置归并、热更新与掩码快照
@@ -158,25 +181,36 @@ AIWEB/
 │   │   │       ├── ReportStore.java             分享报告落盘 data/reports/
 │   │   │       └── FeedbackStore.java           反馈落盘 data/feedback.jsonl
 │   │   ├── resources/ingredients.json           成分知识库
-│   │   └── test/java/com/cosme/service/         规则引擎回归测试
+│   │   ├── config/ApiRateLimitInterceptor.java  限流 / 并发 / 日预算 / demo 模式
+│   │   └── test/java/com/cosme/                 74 个测试（规则 / 宣称 / 检索 / 护栏 / 限流）
+│   ├── Dockerfile / .dockerignore               后端镜像（多阶段构建）
 │   └── data/                                    本地配置与覆盖（已 gitignore）
 ├── web/                         Vue 3 应用（端口 5173）
+│   ├── Dockerfile / nginx.conf / .dockerignore  前端镜像（Nginx + /api 反代 + SSE 不缓冲）
+│   ├── tsconfig.json / eslint.config.js / .prettierrc.json
+│   ├── e2e/                  Playwright 浏览器冒烟脚本（可选，本机装 Edge 后运行）
 │   ├── public/                 favicon / PWA 图标 / og.png / manifest
 │   └── src/
 │       ├── App.vue             壳层、路由、分析编排、历史与分享
 │       ├── style.css           设计变量与公共样式
 │       ├── lib/
-│       │   ├── text.js         与后端一致的切分规则、输入体检
-│       │   ├── report.js       结论视图、变化说明、复制文本
-│       │   ├── history.js      本机报告历史（最近 20 份）
-│       │   ├── admin.js        控制台等级/角色/风险标签
-│       │   ├── format.js       日期、运行时长、文件大小
-│       │   └── http.js         带超时与友好报错的请求封装
+│       │   ├── text.ts         与后端一致的切分规则、输入体检（TypeScript）
+│       │   ├── report.ts       结论视图、变化说明、复制文本（Node 22 可直接 import）
+│       │   ├── history.ts      本机报告历史（最近 20 份）
+│       │   ├── admin.ts        控制台等级/角色/风险标签
+│       │   ├── format.ts       日期、运行时长、文件大小
+│       │   ├── http.ts         带超时与友好报错的请求封装
+│       │   ├── sse.ts          POST + SSE 流读取（跨 chunk 帧解析）
+│       │   ├── speech.ts       Web Speech 输入与朗读
+│       │   ├── types.ts        核心数据结构
+│       │   └── __tests__/      Vitest 19 个单测（text / report / sse）
 │       └── components/
 │           ├── IntakePanel.vue       成分表输入、产品名、实时切分、示例
 │           ├── ProfilePanel.vue      档案卡与主操作
 │           ├── ProfileControls.vue   肤质/敏感/孕期控件（输入页与报告页共用）
 │           ├── ReportView.vue        报告页、吸顶工具条、档案即时重算
+│           ├── ClaimVerify.vue       宣称核验卡片（8 条宣称、四档结论、规则编号）
+│           ├── EvidenceQa.vue        有依据的追问（来源卡、引用高亮、真实步骤）
 │           ├── LadderChart.vue       配方梯队图（含待补全占位）
 │           ├── IngredientDetail.vue  成分详情卡（深度描述 / 排位 / 别名）
 │           ├── IngredientsView.vue   成分库（搜索 / 角色 / 风险筛选）
@@ -244,7 +278,9 @@ node mcp/test-mcp.mjs        # 10 项协议冒烟测试
 22 条真实成分表 + 5 次真实模型调用，结论取自前端同一份 `reportView()` —— 测的是用户真正看到的结论，不是接口里的原始字段。
 
 ```bash
-node docs/eval/run-eval.mjs --base http://127.0.0.1:8083 --write
+node docs/eval/run-eval.mjs --base http://127.0.0.1:8082 --write
+node docs/eval/rag-eval.mjs --base http://127.0.0.1:8082 --write
+node docs/eval/qa-eval.mjs  --base http://127.0.0.1:8082 --write
 ```
 
 | 维度 | 最近一次结果 |
@@ -257,11 +293,23 @@ node docs/eval/run-eval.mjs --base http://127.0.0.1:8083 --write
 完整记录（每条用例的期望值、耗时、逐条结论、复现命令）：[docs/eval/评测记录-v1.md](docs/eval/评测记录-v1.md)。
 评测请求带 `research: false`，不会往研究队列里写测试数据。
 
+### 国赛版新增评测（v1.1.0）
+
+| 评测 | 最近一次结果 | 记录 | 复跑 |
+|---|---|---|---|
+| 后端单测 | **74 / 74**，10 个测试类 | `mvn -B test` | `cd server && mvn -B -q test` |
+| 前端单测 | **19 / 19**，3 个文件 | `web/src/lib/__tests__/` | `cd web && npm test` |
+| 检索层（RAG-R） | **Hit@5 25/25（100%），MRR@5 0.980**；零模型调用 | [RAG评测记录-v1.md](docs/eval/RAG评测记录-v1.md) | `node docs/eval/rag-eval.mjs --base http://127.0.0.1:8082` |
+| 证据问答（RAG-G，真实模型） | **5 / 5** 通过；回答平均 2.5s（含检索+生成+校验） | [QA评测记录-v1.md](docs/eval/QA评测记录-v1.md) | `node docs/eval/qa-eval.mjs --base http://127.0.0.1:8082` |
+| 宣称核验 | 6 个单测；产品 22 场景中的标准示例可直接看到「烟酰胺第 12 位 → 概念添加」 | `ClaimServiceTest` | `cd server && mvn -B -Dtest=ClaimServiceTest test` |
+
+口径：检索与问答都是小规模固定回归集，不是「回答准确率」；证据问答脚本会检查来源事件、引用编号是否越界、正文阿拉伯数字/百分比/医疗禁区词，以及是否形成模型回答（越界回退会判失败）。汇总见 [评测记录-v2-国赛.md](docs/eval/评测记录-v2-国赛.md)。
+
 ---
 
 ## 快速启动
 
-**环境要求**：JDK 11+、Maven 3.6+、Node 18+
+**环境要求**：JDK 11+、Maven 3.6+、**Node 22.12+**（Vite 8 / Vitest 5 的要求；本机验证用 Node 22.20）
 
 ```bash
 # 终端 1：后端（直接跑源码，不需要先打包）
@@ -273,8 +321,18 @@ mvn spring-boot:run
 
 # 终端 2：前端
 cd web
-npm install
+npm ci
 npm run dev
+```
+
+提交前本地跑一遍质量门（与 CI 一致）：
+
+```bash
+cd web
+npm run typecheck   # vue-tsc --noEmit
+npm test            # Vitest 19 个
+npm run lint        # ESLint：0 errors
+npm run build
 ```
 
 需要可分发 jar（部署、或交付前验证能打包）时：
@@ -299,7 +357,7 @@ java -jar target/cosme-backend-1.0.0.jar
 
 ![输入页：粘贴成分表、实时切分与档案](docs/shot-home.png)
 
-![成分库：90 条高频成分，可搜索与筛选](docs/shot-ingredients.png)
+![成分库：可搜索、按角色与风险筛选](docs/shot-ingredients.png)
 
 ### 数据存在哪
 
@@ -354,7 +412,7 @@ set RESEARCH_MODEL=your-text-model
 java -jar target\cosme-backend-1.0.0.jar
 ```
 
-完整变量清单（含 MCP 令牌、数据目录、前端代理、管理密码）见 [`.env.example`](.env.example)。注意：本项目**不会自动读取 `.env`**，这个文件只是清单模板；变量要通过系统环境变量或启动脚本设置。
+完整变量清单（含 MCP 令牌、数据目录、前端代理、管理密码、公开演示护栏）见 [`.env.example`](.env.example)。注意：直接启动 java 时本项目**不会自动读取 `.env`**，这个文件只是清单模板；变量要通过系统环境变量或启动脚本设置。用 `docker compose` 时，根目录 `.env` 会被 Compose 读取并用于变量替换（见部署章节）。
 
 视觉与研究可以是两个不同服务：分别填 `VISION_BASE_URL` / `VISION_API_KEY`、`RESEARCH_BASE_URL` / `RESEARCH_API_KEY` 即可；功能块内部再按「功能字段 → 总 API 字段」逐项回退。配置优先级：`~/.cosme/data/ai-settings.json` > 环境变量；旧版只认 `VISION_*` / `OPENAI_*` 的部署仍然可用。
 
@@ -369,6 +427,37 @@ curl -s -H "Authorization: Bearer $VISION_API_KEY" "$VISION_BASE_URL/v1/models"
 只挑支持「看图」的模型（名字里通常有 `vl`、`vision`、`4o`、`gemini` 等）；`gpt-image-*`、`gemini-*-image-preview` 这类是**画图**模型，不能拿来做成分表识别。控制台换模型保存即可，不用重启；环境变量方式需要重启后端。识别失败时页面会显示可读原因，并提供「改用粘贴」的出口。
 
 ---
+
+## 公网演示与 Docker 部署（国赛版）
+
+仓库已带多阶段镜像与 Compose 配置：`server/Dockerfile`、`web/Dockerfile`、`web/nginx.conf`、`docker-compose.yml`。
+
+```bash
+# 在仓库根目录准备 .env（模板见 .env.example）：至少给出 AI_BASE_URL / AI_API_KEY / AI_MODEL
+# 也可以把 AI_API_KEY 留空：只演示规则分析、宣称核验、示例与历史，解释会自动回退本地模板
+docker compose up -d --build
+# 打开 http://<服务器IP>:8080 （PORT 可改）
+```
+
+Compose 的默认值面向公网演示：**`COSME_DEMO_MODE=true`、`COSME_PUBLIC_RESEARCH=false`**。此时：
+
+- 只有 Nginx 发布端口；后端只在 Compose 内网可达。Nginx 对 `/api/` 同源反代，SSE 关闭缓冲（`proxy_buffering off`），超时 180s。
+- **管理台 API 全部关闭**（`/api/admin/**` → 403）。AI Key 从系统环境变量注入（`environment`），不经浏览器；演示环境不需要开放管理台。本机要在容器里配置模型时，设 `COSME_DEMO_MODE=false` 并只绑定到可信网络。
+- `analyze` 不再自动把未收录成分送进研究队列——不会因评委点示例而偷偷烧额度。
+- 解释/追问/视觉请求仍有每 IP 限流、并发上限和全站每日预算；详见下表。
+- 登录接口也有限流（10 次/分钟/IP），防口令爆破。`X-Forwarded-For` 仅当 `COSME_TRUST_FORWARDED=true` 时采信；compose 里已启用（后端不直接暴露），自己乱设会让客户端伪造 IP。
+
+默认限流（`ApiRateLimitInterceptor`，单进程内存计数）：
+
+| 接口桶 | 每 IP 每分钟 | 每 IP 并发 | 全站每日预算（普通 / demo） |
+|---|---:|---:|---:|
+| `analyze` | 120（demo 60） | 16 | — |
+| `vision` | 8（demo 4） | 2 | 240 / 60 |
+| `explain`（结论 + 成分解释） | 30（demo 15） | 3 | 1500 / 375 |
+| `qa`（有依据的追问） | 20（demo 10） | 3 | 800 / 200 |
+| `qa/search`、`feedback`、`reports`、`admin/login` | 60 / 6 / 20 / 10 | 4 / 2 / 2 / 2 | — |
+
+> 这些是演示级护栏，不是 DDoS 防护；多实例/正式生产应把限流与预算放到网关或 Redis。阈值在当前代码里集中定义，重启后计数清零。
 
 ## 接口
 
@@ -393,6 +482,39 @@ curl -s -H "Authorization: Bearer $VISION_API_KEY" "$VISION_BASE_URL/v1/models"
 | `researchEnabled` | 本次分析时研究 API 是否可用；未配置时任务仍入队，但不会自动处理 |
 | `researchQueued` / `researchRunning` / `researchFailed` | 本次未收录 token 对应的任务计数；前端据此展示队列状态并轮询 |
 | `researchDone` | 已完成的关联任务数（可选） |
+
+### `POST /api/explain/stream`（SSE）
+
+```json
+{ "text": "水、甘油、烟酰胺…", "profile": { "skin": "oily", "sensitive": true, "pregnant": false } }
+```
+
+结论解释流。**只接收原始成分表 + 档案**，服务端用规则引擎重新分析后再构造事实（v1.1.0 起不再采信浏览器回传的 `report`）。事件：`step`（读取规则结论 → 生成解释 → 校验）、`delta`（真流式 token）、`replace`（断流重试 / 回退模板时整段替换）、`done`（`source: llm | template`）。模型输出经数字、百分比、医疗用语与长度闸门；不过关回退规则模板。
+
+`POST /api/explain/ingredient/stream` 为单个成分解释，请求体是成分字段（由详情卡点开时发送）。
+
+### `POST /api/qa/stream`（RAG · 有依据的追问）
+
+```json
+{ "question": "烟酰胺排这么靠后还有用吗？", "text": "水、甘油、烟酰胺…", "profile": { "skin": "oily", "sensitive": true } }
+```
+
+流程：**服务端重新 analyze** → 规则事实作来源 [1] → `EvidenceRetriever` 从成分库召回 Top-4 作来源 [2..] → 模型只依据编号来源回答 → 校验引用。限制：question ≤ 160 字、text ≤ 6000 字。
+
+SSE 事件：
+
+| type | 含义 |
+|---|---|
+| `step` | 真实步骤：`检索到 N 条依据` → `生成有引用的回答` → `引用编号与用语校验通过`（或回退） |
+| `sources` | `{ items: [{ n, title, kind: report/ingredient, source, snippet, ref, score }] }` |
+| `replace` | 最终文本 + `source: llm / template` + `reason` |
+| `done` | 收尾，带最终来源 |
+
+护栏 `ExplainService.guardEvidence`：至少一个 `[n]`；每个编号必须在真实来源范围内（支持 `[1,2]`）；摘掉引用标记后禁止阿拉伯数字、百分号、医疗用语；不过关整段回退为只复述规则结论的检索摘要。
+
+### `GET /api/qa/search?q=…&k=5`
+
+只读检索调试/评测入口，不调用模型。返回 `{ query, strategy: "BM25(中文二元词) + 最长成分名加权", count, items }`；`items` 含 `title / source / snippet / ref / score`。上限 `k=10`。
 
 ### `GET /api/samples`
 
@@ -477,24 +599,40 @@ cd server
 mvn test
 ```
 
-当前 **48 个测试全部通过**（六个测试类，不联网、不需要 API Key）：
+当前 **74 个后端测试全部通过**（十个测试类，不联网、不需要 API Key；`mvn -B test` 实测）：
 
 | 测试类 | 方法数 | 锁住什么 |
 |---|---|---|
 | `AnalyzeServiceTest` | 12 | 概念添加的排位判断、孕期视黄醇高风险、敏感肌开关改变风险数、未收录成分仍占位、`成分表：` 前缀清洗、中文名禁止模糊匹配、150 个成分上限、**风险计数按成分去重**、**着色剂编号只能精确匹配**、**酯类不降级成母体（生育酚乙酸酯 ≠ 生育酚）**、标签上的百分号先剥掉 |
 | `ExplainGuardTest` | 13 | 数字 / 百分号 / 中文百分数拦截、9 个医疗用语拦截、长度边界、断流判定、**B5/SPF50 这类代号豁免**、**CI 77891 这类着色剂编号豁免**、**数字改写（第 N 位 / 二个→两个 / 小数不改）** |
-| `ExplainFactsTest` | 3 | 喂给模型的事实不含阿拉伯数字；没有排位/致痘性时不下发这两个字段 |
+| `ExplainFactsTest` | 4 | 喂给模型的事实（含宣称核验）不含阿拉伯数字；没有排位/致痘性时不下发这两个字段 |
 | `AiSettingsTest` | 3 | 功能块换地址时 Key 不跨域回退；空覆盖块回退总 API；同地址可继承 Key |
 | `ResearchAgentTest` | 13 | 命中成分库不调模型、括号写法归一、工具调用回灌、未知工具不崩、工具轮次上限与强制作答、tools 降级、低置信度仍可收录、词根规则补角色 |
 | `ResearchCommitServiceTest` | 4 | 研究结论命中已有成分时并成别名（`CI 77891` → `二氧化钛`，而不是报「重名」失败；`CI 77491` 不得并进 `CI 77492`）；名字相近但实为两种物质的拒绝合并（`透明质酸` ≠ `透明质酸钠`） |
+| `ClaimServiceTest` | 6 | 前 10 位有支撑 / 后段概念添加 / 无对应成分 / 有未收录时只能「证据不足」；混合前段后段都列出；同输入结果确定一致 |
+| `EvidenceRetrieverTest` | 8 | 中文二元切分、视黄醇/烟酰胺/美白召回、无关符号不崩且无命中、泛问句不召回随机成分、类别问题仍能召回、结果带来源与引用 |
+| `EvidenceGuardTest` | 6 | 证据回答必须有 `[n]` 且编号不越界；支持 `[1,2]`；摘引后仍拦数字/百分比/医疗词；以引用收尾算完整句 |
+| `ApiRateLimitInterceptorTest` | 5 | analyze 窗口 120/min 与 60s 恢复、登录 10/min 防爆破、每 IP 并发释放、demo 关闭管理台并收紧每日预算（vision 60）、X-Forwarded-For 仅在信任时采信 |
 
-前端暂无自动化测试，人工验收路径：首页 → 示例 → 报告（改名 / 换档案 / 分享 / 打印 / 朗读）→ 历史 → 成分库搜索 → 方法/关于 → 404 → 管理控制台（登录 / 概览 / 成分新增编辑删除 / 待研究-已确认-已拒绝 / 单条与批量 AI 研究 / **研究任务队列 → 展开 Agent 轨迹 → 通过 / 拒绝** / 分享删除 / 反馈 / API 三块配置与测试 / 搜索 / 手机侧栏）→ 语音说一段成分表 → 粘贴一个未收录成分，确认报告先显示「AI 研究队列」提示，Agent 完成后变为「等待复核」。研究接口可用本地 mock（OpenAI 兼容 `/chat/completions`）验收，不依赖真实额度。
+前端也有自动化测试与质量门：
+
+```bash
+cd web
+npm test             # Vitest：3 文件 19 个用例全通过（text 7 / report 8 / sse 4）
+npm run typecheck    # vue-tsc --noEmit：0 错误
+npm run lint         # ESLint：0 errors，0 warnings
+npm run build        # Vite 8：生产构建通过
+```
+
+另外提供可选的 Playwright（`playwright-core` + 本机 Edge，不走网络下载浏览器）浏览器冒烟脚本 `web/e2e/national-smoke.mjs`：在后台 8082 + 前端 5173 都启动后运行，覆盖示例 → 报告 → 宣称核验切换 → 有依据的追问（真实模型）→ 来源卡与引用高亮，且断言 0 条 console/page error。
+
+人工验收路径（其余流程仍保留）：首页 → 示例 → 报告（改名 / 换档案 / 分享 / 打印 / 朗读）→ 历史 → 成分库搜索 → 方法/关于 → 404 → 管理控制台（登录 / 概览 / 成分新增编辑删除 / 待研究-已确认-已拒绝 / 单条与批量 AI 研究 / **研究任务队列 → 展开 Agent 轨迹 → 通过 / 拒绝** / 分享删除 / 反馈 / API 三块配置与测试 / 搜索 / 手机侧栏）→ 语音说一段成分表 → 粘贴一个未收录成分，确认报告先显示「AI 研究队列」提示，Agent 完成后变为「等待复核」。研究接口可用本地 mock（OpenAI 兼容 `/chat/completions`）验收，不依赖真实额度。
 
 ---
 
-## 两个关键工程决策（答辩会被问）
+## 三个关键工程决策（答辩会被问）
 
-**1. 成分匹配绝对不用向量检索。**
+**1. 实体匹配绝对不用向量检索；知识检索用 BM25，两层分开。**
 
 「羟苯甲酯」与「羟苯丙酯」、「1,2-丙二醇」与「1,2-戊二醇」，在向量空间里几乎重合，但一个是常规防腐剂、一个孕期需谨慎，混淆就是安全事故。
 
@@ -502,9 +640,15 @@ mvn test
 
 这一条是实打实踩出来的：初版对中文也用了编辑距离，`1,2-戊二醇` 立刻被误判成了 `1,2-丙二醇`。
 
+**知识检索层（RAG）是另一回事**：用户问「视黄醇孕期能用吗」，需要的是把相关成分资料找出来给模型看，不是判断瓶里有没有视黄醇。`EvidenceRetriever` 用 BM25（中文相邻二元词）+ 完整成分名/别名加权，召回 119 条成分库里的 Top-4 片段；它永远不参与「这瓶有什么」的判定。所以实体识别零容错，知识召回允许模糊。
+
 **2. 确定性的事交给规则，解释交给模型。**
 
-限量、禁忌、梯队位置由规则引擎判定，不允许模型参与；模型只负责把结论写成人话、把模糊图片变成结构化文本。
+限量、禁忌、梯队位置、宣称是否「概念添加」都由规则引擎判定，不允许模型参与；模型只负责把结论写成人话、把模糊图片变成结构化文本。v1.1.0 新增两层约束：解释/追问只接收原始成分表与档案，由**服务端重新分析**构造事实，不信任浏览器回传的 report；问答只能引用检索到的编号来源，`guardEvidence` 会检查引用编号越界、正文数字/百分比与医疗用语，不过关整段回退模板。
+
+**3. 位次证据不是功效验证。**
+
+宣称核验只回答「有没有对应责任成分、排在第几位」：前 10 位 →「位次有支撑」；都在第 11 位之后 →「疑似概念添加」；没有对应成分 →「无对应成分」；有未收录成分又没匹配到 →「证据不足」。它不说「有效」，不测浓度，不评商品优劣；这条边界在 UI、规则文案、JSON `ruleId` 和评测里都一致。
 
 ---
 
@@ -555,7 +699,7 @@ mvn test
 
 ### 为什么是我们
 
-- **判定可复现**：规则引擎 + 48 个后端测试 + 22 个产品场景，结论不靠模型运气
+- **判定可复现**：规则引擎 + 74 个后端测试 + 19 个前端单测 + 22 个产品场景 + 25 条检索评测 + 5 条证据问答，结论不靠模型运气
 - **证据可追溯**：每条 AI 收录带依据原句、自评置信度与模型名，管理台可复核
 - **隐私是卖点**：文本分析在本机完成，照片只在你配置的视觉服务里过一遍，不做用户画像
 - **生态位**：MCP server 让「成分查询」能被任何 Agent 调用，不绑定单一前端
@@ -571,6 +715,8 @@ mvn test
 ## 演示建议
 
 - 用「示例 · 美白精华液」演示概念添加（烟酰胺第 12 位）
+- 在同一份报告的「宣称核验」里选「美白提亮」：显示「疑似概念添加」——对应成分只有烟酰胺、第 12 位、配方后段；再切一条「保湿滋润」看「位次有支撑」的对比
+- 在「有依据的追问」点「为什么『烟酰胺』算概念添加？」：看它先给编号来源，再流式回答并逐句标 `[1][2]`；展开来源卡核对原文
 - 用「示例 · 抗老紧致面霜」演示孕期禁忌（视黄醇）与致痘成分
 - 在报告页点「调整档案」切换敏感肌，报告就地重算并显示风险变化——这是最能体现「个体化」的一步
 
@@ -589,4 +735,4 @@ mvn test
 | 技术文档 | [docs/tech-doc/成分镜-技术文档.pdf](docs/tech-doc/成分镜-技术文档.pdf)（29 页） |
 | 演示视频 | [docs/07-成分镜-完整版.mp4](docs/07-成分镜-完整版.mp4)（5:40，2026-11-17 重录） |
 | 答辩速查 | [docs/17-答辩速查.md](docs/17-答辩速查.md) |
-
+| 国赛评测汇总 | [docs/eval/评测记录-v2-国赛.md](docs/eval/评测记录-v2-国赛.md) |

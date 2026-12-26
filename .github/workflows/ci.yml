@@ -33,11 +33,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: npm ci
         run: npm ci
+      - name: 类型检查
+        run: npm run typecheck
+      - name: 前端单测
+        run: npm test
+      - name: 代码规范
+        run: npm run lint
       - name: npm run build
         run: npm run build
       - name: 产物大小

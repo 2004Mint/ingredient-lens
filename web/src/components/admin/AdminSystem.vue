@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { formatUptime } from '../../lib/format.js'
+import { formatUptime } from '../../lib/format'
 
 const props = defineProps({
   stats: { type: Object, default: null },
