@@ -6,8 +6,9 @@
 
 表单说明：把完整作品文件上传到百度网盘、夸克网盘、阿里云盘等主流网盘，把**有效、可访问的网盘链接**填这里（建议长期有效 / 含提取码）。
 
-- 要上传的文件：**`dist/国赛提交/成分镜_国赛完整作品_v1.1.0.zip`**
-- 文件内容：完整可运行源码（server / web / mcp）、README、29 页技术文档、13 页作品介绍文档（docx+pdf+md）、7:37 演示视频、全部评测记录与国赛升级说明；不含依赖缓存、构建产物、密钥与本机数据。
+- 要上传的文件（首选，62 MB）：**`dist/国赛提交/成分镜_国赛投稿包_v1.1.0.zip`**
+- 如需连历史材料一起归档（152 MB）：`dist/国赛提交/成分镜_国赛完整作品_v1.1.0.zip`
+- 文件内容：完整可运行源码（server / web / mcp）、README、29 页技术文档、13 页作品介绍文档（docx+pdf+md）、7:37 演示视频、全部评测记录与国赛升级说明；不含依赖缓存、构建产物、密钥与本机数据。投稿包已剔除旧版重复视频与设计稿。
 - 操作：上传 zip 到你的网盘 → 生成分享链接（有效期选长期/至少到评审结束；设提取码）→ 把链接粘贴到第 1 框。
 - 备用（如网盘链接失效）：GitHub 公开仓库 <https://github.com/2004Mint/ingredient-lens>；对应 tag 的源码压缩包：
   `https://github.com/2004Mint/ingredient-lens/archive/refs/tags/v1.1.0-final.zip`
@@ -62,7 +63,8 @@ https://github.com/2004Mint/ingredient-lens/blob/main/docs/submission/national-i
 
 | 文件 | 位置 | 用途 |
 |---|---|---|
-| 完整作品 zip | `dist/国赛提交/成分镜_国赛完整作品_v1.1.0.zip` | 上传网盘（第 1 框） |
+| 投稿包 zip（首选，62 MB） | `dist/国赛提交/成分镜_国赛投稿包_v1.1.0.zip` | 上传网盘（第 1 框） |
+| 完整归档 zip（152 MB） | `dist/国赛提交/成分镜_国赛完整作品_v1.1.0.zip` | 可选：保留全部历史资产 |
 | 在线作品介绍 | `docs/submission/national-intro.md` | 第 2 框链接 |
 | 作品介绍 PDF / DOCX | `docs/submission/国赛作品介绍文档.pdf` / `.docx` | 文档版备份 / 附件 |
 | 国赛演示视频 | `docs/21-成分镜-国赛版完整演示.mp4` | 上传 B 站（第 3 框） |
