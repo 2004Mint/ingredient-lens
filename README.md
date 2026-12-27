@@ -9,6 +9,8 @@
 > 当前状态：**v1.1.0 国赛版（2026-12-27）**：新增宣称核验、有依据的追问（RAG）、公开接口护栏与 Docker 部署
 > 产品化差距、指标与路线图：[docs/04-产品化清单.md](docs/04-产品化清单.md)
 > 国赛版证据与变更：[评测记录-v2-国赛.md](docs/eval/评测记录-v2-国赛.md) · [RAG 评测](docs/eval/RAG评测记录-v1.md) · [证据问答评测](docs/eval/QA评测记录-v1.md)
+> 国赛提交材料：[作品介绍文档](docs/submission/国赛作品介绍文档.pdf) · [在线版](docs/submission/national-intro.md) · [完整演示视频 7:37](docs/21-成分镜-国赛版完整演示.mp4) · [升级说明](docs/19-国赛版升级说明.md)
+> 提交前填写：[submission-checklist.md](docs/submission/submission-checklist.md)
 >
 > 3 分钟投稿视频（屏幕演示 + Breeze-TTS-2 madara 音色 + 逐句字幕）：[docs/03-成分镜_3分钟投稿版_madara.mp4](docs/03-成分镜_3分钟投稿版_madara.mp4)。**注意：赛项要求演示视频 5–8 分钟，3 分钟版只能当补充素材。**
 >
@@ -733,6 +735,7 @@ npm run build        # Vite 8：生产构建通过
 | 队员 | 张渝锐 张俊豪 |
 | 代码仓库 | https://github.com/2004Mint/ingredient-lens |
 | 技术文档 | [docs/tech-doc/成分镜-技术文档.pdf](docs/tech-doc/成分镜-技术文档.pdf)（29 页） |
-| 演示视频 | [docs/07-成分镜-完整版.mp4](docs/07-成分镜-完整版.mp4)（5:40，2026-11-17 重录） |
+| 作品介绍文档 | [docs/submission/国赛作品介绍文档.pdf](docs/submission/国赛作品介绍文档.pdf)（13 页，2026-12-27 国赛版）· [在线版](docs/submission/national-intro.md) |
+| 演示视频 | [docs/21-成分镜-国赛版完整演示.mp4](docs/21-成分镜-国赛版完整演示.mp4)（7:37，5:40 后为国赛版增补；旧的 5:40 省赛版仍在 docs/07） |
 | 答辩速查 | [docs/17-答辩速查.md](docs/17-答辩速查.md) |
 | 国赛评测汇总 | [docs/eval/评测记录-v2-国赛.md](docs/eval/评测记录-v2-国赛.md) |
